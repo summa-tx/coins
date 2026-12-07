@@ -194,6 +194,22 @@ where
     Ok(chain_code)
 }
 
+/// Read depth, parent fingerprint, index, and chain code, rejecting a depth-0
+/// key whose parent fingerprint or index is non-zero, as BIP-32 requires.
+fn read_key_details<R>(reader: &mut R) -> Result<(u8, KeyFingerprint, u32, ChainCode), Bip32Error>
+where
+    R: std::io::Read,
+{
+    let depth = read_depth(reader)?;
+    let parent = read_parent(reader)?;
+    let index = read_index(reader)?;
+    let chain_code = read_chain_code(reader)?;
+    if depth == 0 && (parent.0 != [0u8; 4] || index != 0) {
+        return Err(Bip32Error::BadRootKeyDetails);
+    }
+    Ok((depth, parent, index, chain_code))
+}
+
 /// Read the four version bytes and return the hint and network of the first
 /// candidate whose `lookup` recognizes them. Unrecognized bytes are passed to `unknown` to build the error.
 fn read_version<R>(
@@ -222,10 +238,7 @@ fn read_xpriv_body<R>(
 where
     R: std::io::Read,
 {
-    let depth = read_depth(reader)?;
-    let parent = read_parent(reader)?;
-    let index = read_index(reader)?;
-    let chain_code = read_chain_code(reader)?;
+    let (depth, parent, index, chain_code) = read_key_details(reader)?;
 
     let mut buf = [0u8];
     reader.read_exact(&mut buf)?;
@@ -258,10 +271,7 @@ fn read_xpub_body<R>(
 where
     R: std::io::Read,
 {
-    let depth = read_depth(reader)?;
-    let parent = read_parent(reader)?;
-    let index = read_index(reader)?;
-    let chain_code = read_chain_code(reader)?;
+    let (depth, parent, index, chain_code) = read_key_details(reader)?;
 
     let mut buf = [0u8; 33];
     reader.read_exact(&mut buf)?;

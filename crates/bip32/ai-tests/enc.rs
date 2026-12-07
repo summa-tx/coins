@@ -459,3 +459,126 @@ fn helpers_accept_any_listed_network() {
     let json = serde_json::json!({ "a": VECTOR_1_XPRV, "b": VECTOR_1_XPRV }).to_string();
     assert!(serde_json::from_str::<Pair>(&json).is_err());
 }
+
+/// BIP-32 test vector 5: invalid extended keys, each with the reason the spec
+/// gives. Every one must be rejected whether parsed as an xpriv or an xpub.
+const BIP32_VECTOR_5: [(&str, &str); 16] = [
+    (
+        "xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6LBpB85b3D2yc8sfvZU521AAwdZafEz7mnzBBsz4wKY5fTtTQBm",
+        "pubkey version / prvkey mismatch",
+    ),
+    (
+        "xprv9s21ZrQH143K24Mfq5zL5MhWK9hUhhGbd45hLXo2Pq2oqzMMo63oStZzFGTQQD3dC4H2D5GBj7vWvSQaaBv5cxi9gafk7NF3pnBju6dwKvH",
+        "prvkey version / pubkey mismatch",
+    ),
+    (
+        "xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6Txnt3siSujt9RCVYsx4qHZGc62TG4McvMGcAUjeuwZdduYEvFn",
+        "invalid pubkey prefix 04",
+    ),
+    (
+        "xprv9s21ZrQH143K24Mfq5zL5MhWK9hUhhGbd45hLXo2Pq2oqzMMo63oStZzFGpWnsj83BHtEy5Zt8CcDr1UiRXuWCmTQLxEK9vbz5gPstX92JQ",
+        "invalid prvkey prefix 04",
+    ),
+    (
+        "xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6N8ZMMXctdiCjxTNq964yKkwrkBJJwpzZS4HS2fxvyYUA4q2Xe4",
+        "invalid pubkey prefix 01",
+    ),
+    (
+        "xprv9s21ZrQH143K24Mfq5zL5MhWK9hUhhGbd45hLXo2Pq2oqzMMo63oStZzFAzHGBP2UuGCqWLTAPLcMtD9y5gkZ6Eq3Rjuahrv17fEQ3Qen6J",
+        "invalid prvkey prefix 01",
+    ),
+    (
+        "xprv9s2SPatNQ9Vc6GTbVMFPFo7jsaZySyzk7L8n2uqKXJen3KUmvQNTuLh3fhZMBoG3G4ZW1N2kZuHEPY53qmbZzCHshoQnNf4GvELZfqTUrcv",
+        "zero depth with non-zero parent fingerprint",
+    ),
+    (
+        "xpub661no6RGEX3uJkY4bNnPcw4URcQTrSibUZ4NqJEw5eBkv7ovTwgiT91XX27VbEXGENhYRCf7hyEbWrR3FewATdCEebj6znwMfQkhRYHRLpJ",
+        "zero depth with non-zero parent fingerprint",
+    ),
+    (
+        "xprv9s21ZrQH4r4TsiLvyLXqM9P7k1K3EYhA1kkD6xuquB5i39AU8KF42acDyL3qsDbU9NmZn6MsGSUYZEsuoePmjzsB3eFKSUEh3Gu1N3cqVUN",
+        "zero depth with non-zero index",
+    ),
+    (
+        "xpub661MyMwAuDcm6CRQ5N4qiHKrJ39Xe1R1NyfouMKTTWcguwVcfrZJaNvhpebzGerh7gucBvzEQWRugZDuDXjNDRmXzSZe4c7mnTK97pTvGS8",
+        "zero depth with non-zero index",
+    ),
+    (
+        "DMwo58pR1QLEFihHiXPVykYB6fJmsTeHvyTp7hRThAtCX8CvYzgPcn8XnmdfHGMQzT7ayAmfo4z3gY5KfbrZWZ6St24UVf2Qgo6oujFktLHdHY4",
+        "unknown extended key version",
+    ),
+    (
+        "DMwo58pR1QLEFihHiXPVykYB6fJmsTeHvyTp7hRThAtCX8CvYzgPcn8XnmdfHPmHJiEDXkTiJTVV9rHEBUem2mwVbbNfvT2MTcAqj3nesx8uBf9",
+        "unknown extended key version",
+    ),
+    (
+        "xprv9s21ZrQH143K24Mfq5zL5MhWK9hUhhGbd45hLXo2Pq2oqzMMo63oStZzF93Y5wvzdUayhgkkFoicQZcP3y52uPPxFnfoLZB21Teqt1VvEHx",
+        "private key 0 not in 1..n-1",
+    ),
+    (
+        "xprv9s21ZrQH143K24Mfq5zL5MhWK9hUhhGbd45hLXo2Pq2oqzMMo63oStZzFAzHGBP2UuGCqWLTAPLcMtD5SDKr24z3aiUvKr9bJpdrcLg1y3G",
+        "private key n not in 1..n-1",
+    ),
+    (
+        "xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6Q5JXayek4PRsn35jii4veMimro1xefsM58PgBMrvdYre8QyULY",
+        "invalid pubkey 020000000000000000000000000000000000000000000000000000000000000007",
+    ),
+    (
+        "xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHL",
+        "invalid checksum",
+    ),
+];
+
+#[test]
+fn bip32_vector_5_keys_are_rejected() {
+    let accepted: Vec<_> = BIP32_VECTOR_5
+        .iter()
+        .filter(|(key, _)| XPriv::from_base58(key).is_ok() || XPub::from_base58(key).is_ok())
+        .collect();
+    assert!(accepted.is_empty(), "accepted invalid keys: {accepted:#?}");
+}
+
+#[test]
+fn depth_zero_with_non_zero_parent_or_index_names_the_cause() {
+    for (key, reason) in BIP32_VECTOR_5 {
+        if !reason.starts_with("zero depth") {
+            continue;
+        }
+        let err = if key.starts_with("xprv") {
+            XPriv::from_base58(key).err()
+        } else {
+            XPub::from_base58(key).err()
+        };
+        assert!(
+            matches!(err, Some(Bip32Error::BadRootKeyDetails)),
+            "{reason}: got {err:?}"
+        );
+    }
+}
+
+/// A depth-0 key with zero parent and index still parses, including the
+/// BIP-328 synthetic root shape.
+#[test]
+fn depth_zero_root_still_parses() {
+    let xpriv = XPriv::root_from_seed(&[7u8; 32], None).unwrap();
+    let xpub = xpriv.verify_key();
+    let parsed_priv = XPriv::from_base58(&xpriv.to_base58()).unwrap();
+    let parsed_pub = XPub::from_base58(&xpub.to_base58()).unwrap();
+    assert_eq!(parsed_priv.to_base58(), xpriv.to_base58());
+    assert_eq!(parsed_pub.to_base58(), xpub.to_base58());
+
+    let synthetic = XPub::musig2_synthetic_root(*xpub.as_ref());
+    let parsed = XPub::from_base58(&synthetic.to_base58()).unwrap();
+    assert!(parsed.is_musig2_synthetic_root());
+}
+
+/// Keys below the root keep any parent fingerprint and index.
+#[test]
+fn non_zero_depth_keeps_parent_and_index() {
+    let root = XPriv::root_from_seed(&[7u8; 32], None).unwrap();
+    let child = root.derive_child(0x8000_0005).unwrap();
+    let parsed = XPriv::from_base58(&child.to_base58()).unwrap();
+    assert_eq!(parsed.to_base58(), child.to_base58());
+    let parsed_pub = XPub::from_base58(&child.verify_key().to_base58()).unwrap();
+    assert_eq!(parsed_pub.to_base58(), child.verify_key().to_base58());
+}
