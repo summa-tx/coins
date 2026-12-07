@@ -44,6 +44,11 @@ pub enum Bip32Error {
     #[error("Expected 0 padding byte. Got {0}")]
     BadPadding(u8),
 
+    /// A depth-0 (master) key with a non-zero parent fingerprint or child
+    /// index, which BIP-32 requires be rejected
+    #[error("Depth-0 key has a non-zero parent fingerprint or child index")]
+    BadRootKeyDetails,
+
     /// A base58check payload that is not exactly one serialized extended key long
     #[error("Expected a 78-byte serialized key")]
     BadPayloadLength,
