@@ -75,3 +75,64 @@ fn keys_deserialize_from_owned_string_sources() {
         xpub
     );
 }
+
+/// BIP-32 caps the tree at depth 255.
+const MAX_DEPTH: u8 = u8::MAX;
+
+fn xpriv_at_depth(depth: u8) -> XPriv {
+    let mut xpriv = XPriv::root_from_seed(&[7u8; 32], None).unwrap();
+    xpriv.xkey_info.depth = depth;
+    xpriv
+}
+
+#[test]
+fn derive_child_reaches_max_depth() {
+    let xpriv = xpriv_at_depth(MAX_DEPTH - 1);
+    let xpub = xpriv.verify_key();
+
+    let child_xpriv = xpriv.derive_child(0).unwrap();
+    let child_xpub = xpub.derive_child(0).unwrap();
+
+    assert_eq!(child_xpriv.xkey_info.depth, MAX_DEPTH);
+    assert_eq!(child_xpriv.xkey_info.parent, xpriv.fingerprint());
+    assert_eq!(child_xpriv.verify_key(), child_xpub);
+}
+
+#[test]
+fn derive_child_past_max_depth_fails() {
+    let xpriv = xpriv_at_depth(MAX_DEPTH);
+    let xpub = xpriv.verify_key();
+
+    assert!(matches!(
+        xpriv.derive_child(0),
+        Err(Bip32Error::MaxDepthExceeded)
+    ));
+    assert!(matches!(
+        xpriv.derive_child(BIP32_HARDEN),
+        Err(Bip32Error::MaxDepthExceeded)
+    ));
+    assert!(matches!(
+        xpub.derive_child(0),
+        Err(Bip32Error::MaxDepthExceeded)
+    ));
+}
+
+#[test]
+fn derive_path_longer_than_max_depth_fails() {
+    let root = XPriv::root_from_seed(&[7u8; 32], None).unwrap();
+    let max_path = [0u32; MAX_DEPTH as usize];
+    let too_long_path = [0u32; MAX_DEPTH as usize + 1];
+
+    assert_eq!(
+        root.derive_path(&max_path[..]).unwrap().xkey_info.depth,
+        MAX_DEPTH
+    );
+    assert!(matches!(
+        root.derive_path(&too_long_path[..]),
+        Err(Bip32Error::MaxDepthExceeded)
+    ));
+    assert!(matches!(
+        root.verify_key().derive_path(&too_long_path[..]),
+        Err(Bip32Error::MaxDepthExceeded)
+    ));
+}

@@ -249,6 +249,11 @@ impl XPriv {
 impl Parent for XPriv {
     fn derive_child(&self, index: u32) -> Result<Self, Bip32Error> {
         let hardened = index >= BIP32_HARDEN;
+        let depth = self
+            .xkey_info
+            .depth
+            .checked_add(1)
+            .ok_or(Bip32Error::MaxDepthExceeded)?;
 
         let key: &ecdsa::SigningKey = self.as_ref();
 
@@ -276,7 +281,7 @@ impl Parent for XPriv {
         Ok(Self {
             key: ecdsa::SigningKey::from(*tweaked),
             xkey_info: XKeyInfo {
-                depth: self.xkey_info.depth + 1,
+                depth,
                 parent: self.fingerprint(),
                 index,
                 chain_code,
@@ -403,6 +408,11 @@ impl Parent for XPub {
         if index >= BIP32_HARDEN {
             return Err(Bip32Error::HardenedDerivationFailed);
         }
+        let depth = self
+            .xkey_info
+            .depth
+            .checked_add(1)
+            .ok_or(Bip32Error::MaxDepthExceeded)?;
         let mut data = vec![];
         // secp256k1 points are converted to compressed form
         // https://github.com/RustCrypto/elliptic-curves/blob/3ee0ba1aa5bb74777928c21bb198d2a696f0dd9d/k256/src/lib.rs#L98
@@ -429,7 +439,7 @@ impl Parent for XPub {
         Ok(Self {
             key,
             xkey_info: XKeyInfo {
-                depth: self.xkey_info.depth + 1,
+                depth,
                 parent: self.fingerprint(),
                 index,
                 chain_code,

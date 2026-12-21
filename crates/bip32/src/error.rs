@@ -56,6 +56,10 @@ pub enum Bip32Error {
     #[error(transparent)]
     B58Error(#[from] bs58::decode::Error),
 
+    /// Attempted to derive a child of a key already at the maximum depth of 255
+    #[error("Cannot derive a child of a key at the maximum depth of 255")]
+    MaxDepthExceeded,
+
     /// Parsing an string derivation failed because an index string was malformatted
     #[error("Malformatted index during derivation: {0}")]
     MalformattedDerivation(String),
